@@ -31,6 +31,7 @@ int main (void)
   wdt_enable(WDTO_1S);
   
   initIO();
+  initSlowSwitches();
   initSolenoids();
   flipperInitPulse();
   bearInitPulse();
@@ -740,6 +741,11 @@ void gameTimer(timerEvent id, uint16_t state)
 // game's lamps are saved first and put back when the bear closes, which
 // also restarts the main music.
 static boolean bearAttack = FALSE;
+
+boolean isBearAttack(void)
+{
+  return bearAttack;
+}
 
 // playfield sparkle while the bear is open waiting for the ball, until the
 // chew starts. it's an output overlay (lampSparkle), so the game's lamps

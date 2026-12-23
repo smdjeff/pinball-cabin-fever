@@ -25,6 +25,8 @@ const uint8_t switchBit[] = {
   21, // SWITCH_TEST_PLUS
   22, // SWITCH_TEST_MINUS
   17, // SWITCH_TEST_ESCAPE
+  28, // SWITCH_BEAR_LEFT  (MCU PC4, J0)
+  29, // SWITCH_BEAR_RIGHT (MCU PC5, J0)
 };
 
 typedef struct {
@@ -81,6 +83,7 @@ switchReturn_t tiltTrig(slowSwitch theSwitch, boolean active);
 switchReturn_t spinnerTrig(slowSwitch theSwitch, boolean active);
 switchReturn_t laneTrig(slowSwitch theSwitch, boolean active);
 switchReturn_t doorTrig(slowSwitch theSwitch, boolean active);
+switchReturn_t bearSwitchTrig(slowSwitch theSwitch, boolean active);
 
 
 
@@ -109,6 +112,8 @@ static const switchConfig_t switchConfigs[] = {
   { doorTrig, QUARTER_SECOND, true, true },
   { doorTrig, QUARTER_SECOND, true, true },
   { doorTrig, QUARTER_SECOND, true, true },
+  { bearSwitchTrig, TEN_HUNDRETH_SECONDS, false, false },
+  { bearSwitchTrig, TEN_HUNDRETH_SECONDS, false, false },
 };
 
 
@@ -138,12 +143,15 @@ void testSwitch(void)
 
 static void scanSwitches(void)
 {
-  uint8_t scan[IO_INPUT_CHIP_COUNT] = {0,};
+  uint8_t scan[SLOWSWITCH_SCAN_BYTES] = {0,};
   uint16_t t = getSysTime();
 
   for ( uint8_t i = IO_INPUT_CHIP_0; i < IO_INPUT_CHIP_MAX; i++ ) {
     scan[i] = readIO( i, IO_GPIO );
   }
+  // MCU pins are active low, invert to match the expanders (IPOL)
+  scan[SLOWSWITCH_MCU_CHIP] = ~SLOWSWITCH_MCU_PIN & SLOWSWITCH_MCU_MASK;
+
   for ( uint8_t i = 0; i < SWITCH_QTY ; i++ ) {
     switchStatus_t *s = &switchStatus[i];
     bool closed = ( scan[ switchBit[i] >> 3 ] & BIT( switchBit[i] & 0x07 ) ) != 0;
@@ -176,6 +184,13 @@ bool isSwitchClosed(slowSwitch sw)
 {
   if ( sw >= SWITCH_QTY ) return false;
   return switchStatus[sw].closed;
+}
+
+void initSlowSwitches(void)
+{
+  // must run after initIO(), which disables JTAG so PC4/PC5 are GPIO
+  input( SLOWSWITCH_MCU_DDR, SLOWSWITCH_MCU_MASK );
+  high( SLOWSWITCH_MCU_PORT, SLOWSWITCH_MCU_MASK );  // enable pull-ups
 }
 
 void driveSlowSwitches(void)
@@ -283,6 +298,21 @@ switchReturn_t targetSnakeTrig(slowSwitch theSwitch, boolean active)
   setLampMode(LAMP_TARGET_UPPER, LAMP_BLINK_STATE, EIGTH_SECOND, 5);
   setLampMode(LAMP_POP_BUMPER_LOWER, LAMP_FLASH_STATE, EIGTH_SECOND, 5);
   return (switchReturn_t){ SCORE_ONE_THOUSAND, SOUND_BONUS };
+}
+
+switchReturn_t bearSwitchTrig(slowSwitch theSwitch, boolean active)
+{
+  // the chew runs its own roars and lamps, and has already been scored.
+  // the ball leaving the mouth would trip the sensors in the middle of it.
+  if ( isBearAttack() ) return (switchReturn_t){ 0, 0 };
+
+  // blink the bear lights. skip it while the bear head is open, since
+  // the lights are already blinking and a finite blink would turn them off.
+  if ( getLampMode(LAMP_BEAR_ARROW) == LAMP_OFF_STATE ) {
+    setLampMode( LAMP_BEAR_ARROW, LAMP_BLINK_STATE, EIGTH_SECOND, 4 );
+    setLampMode( LAMP_BEAR_MOUTH, LAMP_BLINK_STATE, EIGTH_SECOND, 4 );
+  }
+  return (switchReturn_t){ SCORE_ONE_HUNDRED, SOUND_BEAR_SENSOR };
 }
 
 switchReturn_t bearCaptureTrig(slowSwitch theSwitch, boolean active)
