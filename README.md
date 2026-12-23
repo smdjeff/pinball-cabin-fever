@@ -10,9 +10,11 @@
 
 ## History
 * 2026 - claude assisted bug fixes
+* 2025 - new [plastics art](art/2025), more sounds, and a volume setting in the door menu.
+* 2022 - swapped the 8 MHz ATmega16 for a 16 MHz ATmega1284, [reworking the control board](hardware/PXL_20221127_201824893.jpg) to fit. Flippers and bear head servo moved to hardware PWM.
 * 2022 - added [sound boards](https://www.adafruit.com/product/2210) and [dot matrix display](https://www.adafruit.com/product/902). [YouTube Video](https://www.youtube.com/watch?v=6KhJhX8kA1E).
 * 2021 - shoot the blinking lights added.
-* 2020 - improved play by adding another pop bumper up top and a second symetrical slingshot.
+* 2020 - improved play by adding another pop bumper up top and a second symetrical slingshot. Reskinned [plastics art](art/2020).
 * 2007 - software updates and charity play at the Rocky Mountain Pinball Showdown. [Article in GameRoom Magazine](docs/GRM19-05.pdf?raw=true)
 * 2006 - created, custom woodworking, metal, electronics, and seminar hosted at Pinball Expo Chicago.
 
